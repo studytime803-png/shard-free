@@ -1,0 +1,56 @@
+# Shard toolchain and tasks. Git keeps this file LF for multiline shell commands.
+[tools]
+rust = "1.100.0"
+node = "26.13.1"
+
+[env]
+CARGO_TERM_COLOR = "always"
+WRANGLER_SEND_METRICS = "false"
+
+[tasks.setup]
+description = "Install the pinned Rust toolchain components, worker-build and Node dependencies"
+run = [
+  "rustup target add wasm32-unknown-unknown",
+  "rustup component add rust-analyzer rust-src rustfmt clippy",
+  "cargo install worker-build --version 0.9.0 --locked",
+  "cargo fetch --locked",
+  "npm ci --no-audit --no-fund",
+]
+
+[tasks.dev]
+description = "Run Shard with local D1 and SQLite Durable Objects"
+depends = ["db:migrate"]
+run = "node node_modules/wrangler/bin/wrangler.js dev --local"
+
+[tasks.build]
+description = "Build the Worker bundle"
+run = "npm run build"
+
+[tasks.deploy]
+description = "Resolve D1, apply remote migrations and deploy to Cloudflare"
+run = "npm run deploy"
+
+[tasks.check]
+description = "Type-check the Worker for wasm32"
+run = "cargo check --locked --target wasm32-unknown-unknown"
+
+[tasks.lint]
+description = "Run Clippy for the wasm Worker"
+run = "cargo clippy --locked --target wasm32-unknown-unknown"
+
+[tasks.test]
+description = "Build and run isolated local HTTP regression tests"
+depends = ["build"]
+run = "npm test"
+
+[tasks.fmt]
+description = "Format the Rust sources"
+run = "cargo fmt"
+
+[tasks."db:migrate"]
+description = "Apply migrations to the local D1 database"
+run = "npm run db:migrate"
+
+[tasks."db:console"]
+description = "Open a SQL console against the local D1 database"
+run = "node node_modules/wrangler/bin/wrangler.js d1 execute DB --local --command \"select name from sqlite_master where type='table'\""

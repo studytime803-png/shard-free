@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="{{ chrome.locale.code() }}"{% if let Some(theme) = chrome.theme.attr() %} data-theme="{{ theme }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/css/theme.css?v={{ crate::templates::THEME_CSS_V }}">
+  <link rel="stylesheet" href="/css/shard.css?v={{ crate::templates::SHARD_CSS_V }}">
+  <link rel="icon" href="/img/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/img/logo.svg?v={{ crate::templates::LOGO_SVG_V }}" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" sizes="180x180">
+</head>
+<body>
+<a class="skip" href="#main">{{ chrome.locale.t(crate::i18n::CommonText::SkipToContent) }}</a>
+<header class="nav">
+  <div class="page nav__inner">
+    <a class="brand" href="/" aria-label="{{ chrome.locale.t(crate::i18n::CommonText::ShardHome) }}">
+      {% include "brand_mark.html" %}
+      <span>shard</span>
+    </a>
+    <nav class="nav__primary" aria-label="{{ chrome.locale.t(crate::i18n::CommonText::Primary) }}">
+      {% include "nav_links.html" %}
+    </nav>
+    <button class="btn btn--ghost btn--sm nav__menu" type="button" popovertarget="nav-menu">
+      {{ chrome.locale.t(crate::i18n::CommonText::Menu) }}
+      <svg class="icon" aria-hidden="true"><use href="/img/icons.svg?v={{ crate::templates::ICONS_SVG_V }}#chevron-down"></use></svg>
+    </button>
+    <nav id="nav-menu" class="nav__menu-panel" popover aria-label="{{ chrome.locale.t(crate::i18n::CommonText::Primary) }}">
+      {% include "nav_links.html" %}
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="page footer__inner">
+    <span class="footer__brand">
+      {% include "brand_mark.html" %}
+      <strong>shard</strong>
+    </span>
+    <span>{{ chrome.locale.t(crate::i18n::CommonText::HostedOn) }}</span>
+    <span class="footer__links">
+      <a href="/user/settings/appearance">
+        {{ chrome.locale.t(crate::i18n::CommonText::Appearance) }} · {{ chrome.locale.t(chrome.theme.label_key()) }}
+      </a>
+      <a class="footer__language" href="/user/settings/language">
+        {{ chrome.locale.t(crate::i18n::CommonText::Language) }} · <span lang="{{ chrome.locale.code() }}">{{ chrome.locale.label() }}</span>
+      </a>
+    </span>
+  </div>
+</footer>
+</body>
+</html>

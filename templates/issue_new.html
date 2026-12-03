@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "repo_header.html" %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{% if is_pull %}{{ chrome.locale.t(crate::i18n::DiscussionText::NewPullRequest) }}{% else %}{{ chrome.locale.t(crate::i18n::DiscussionText::NewIssue) }}{% endif %}</h1>
+      <p class="page-sub">
+        {% if is_pull %}{{ chrome.locale.t(crate::i18n::DiscussionText::NewPullIntro) }}{% else %}{{ chrome.locale.t(crate::i18n::DiscussionText::NewIssueIntro) }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if let Some(message) = error %}
+    <div class="alert alert--error" role="alert">{{ message }}</div>
+  {% endif %}
+
+  <form class="form card" method="post"
+        action="/{{ repo.owner_name }}/{{ repo.name }}/{% if is_pull %}pulls{% else %}issues{% endif %}/new">
+    {% include "csrf.html" %}
+    <div class="field">
+      <label for="title">{{ chrome.locale.t(crate::i18n::DiscussionText::Title) }}</label>
+      <input class="input" id="title" name="title" value="{{ title_value }}" placeholder="{% if is_pull %}{{ chrome.locale.t(crate::i18n::DiscussionText::PullTitleExample) }}{% else %}{{ chrome.locale.t(crate::i18n::DiscussionText::IssueTitleExample) }}{% endif %}" required autofocus>
+    </div>
+    {% if is_pull %}
+    <div class="field">
+      <label for="source_repo">{{ chrome.locale.t(crate::i18n::DiscussionText::SourceRepository) }}</label>
+      <input class="input mono" id="source_repo" name="source_repo" value="{{ source_value }}" dir="ltr" aria-describedby="source_repo_help">
+      <p class="help muted" id="source_repo_help">{{ chrome.locale.t(crate::i18n::DiscussionText::SourceRepositoryHelp) }}</p>
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label for="base_branch">{{ chrome.locale.t(crate::i18n::DiscussionText::BaseBranch) }}</label>
+        <input class="input mono" id="base_branch" name="base_branch" value="{{ base_value }}" dir="ltr" required>
+      </div>
+      <div class="field">
+        <label for="head_branch">{{ chrome.locale.t(crate::i18n::DiscussionText::HeadBranch) }}</label>
+        <input class="input mono" id="head_branch" name="head_branch" value="{{ head_value }}" placeholder="feature/my-change" list="branches" dir="ltr" required>
+        <datalist id="branches">
+          {% for branch in branches %}<option value="{{ branch }}"></option>{% endfor %}
+        </datalist>
+      </div>
+    </div>
+    <p class="help muted">{{ chrome.locale.t(crate::i18n::DiscussionText::BranchesMustExist) }}</p>
+    {% endif %}
+    <div class="field">
+      <label for="body">{{ chrome.locale.t(crate::i18n::DiscussionText::Description) }}</label>
+      <textarea class="textarea" id="body" name="body" placeholder="{{ chrome.locale.t(crate::i18n::CommonText::MarkdownSupported) }}">&#10;{{ body_value }}</textarea>
+    </div>
+    {% if can_classify %}
+      <fieldset class="field field--fieldset">
+        <legend>{{ chrome.locale.t(crate::i18n::IssueMetadataText::Labels) }}</legend>
+        {% for item in labels %}
+          <label class="checkbox">
+            <input type="checkbox" name="label_id" value="{{ item.id }}" {% if item.selected %}checked{% endif %}>
+            <span dir="auto">{{ item.name }}</span>
+          </label>
+        {% else %}
+          <p class="help muted">{{ chrome.locale.t(crate::i18n::IssueMetadataText::NoLabels) }}</p>
+        {% endfor %}
+        {% if is_owner %}
+          <a class="help" href="/{{ repo.owner_name }}/{{ repo.name }}/settings/issues">{{ chrome.locale.t(crate::i18n::IssueMetadataText::Catalog) }}</a>
+        {% endif %}
+      </fieldset>
+    {% endif %}
+    <div class="form__actions">
+      <button class="btn btn--primary" type="submit">{% if is_pull %}{{ chrome.locale.t(crate::i18n::DiscussionText::CreatePullRequest) }}{% else %}{{ chrome.locale.t(crate::i18n::DiscussionText::CreateIssue) }}{% endif %}</button>
+      <a class="btn btn--ghost" href="/{{ repo.owner_name }}/{{ repo.name }}/{% if is_pull %}pulls{% else %}issues{% endif %}">{{ chrome.locale.t(crate::i18n::DiscussionText::Cancel) }}</a>
+    </div>
+    {% if !is_pull && !issue_templates.is_empty() %}{% include "issue_template_picker.html" %}{% endif %}
+  </form>
+</div>
+{% endblock %}

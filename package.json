@@ -1,0 +1,41 @@
+{
+  "name": "shard-free",
+  "private": true,
+  "version": "0.5.3",
+  "description": "Shard - a self-hosted, Cloudflare-native Git forge",
+  "license": "MIT",
+  "bin": {
+    "git-remote-shard": "scripts/git-remote-shard.mjs"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:paid": "node scripts/deploy.mjs --paid",
+    "build": "node scripts/build-worker.mjs",
+    "ci": "node scripts/ci.mjs",
+    "cd": "node scripts/cd.mjs",
+    "admin": "node scripts/admin.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "db:migrate": "wrangler d1 migrations apply DB --local"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "Stores Shard accounts, repository metadata, issues and pull requests. Each production deploy applies migrations to this database. The build token needs D1 Edit."
+      },
+      "LFS_OBJECTS": {
+        "description": "Private R2 bucket for Git LFS. Use a separate bucket for each Shard instance."
+      }
+    }
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "0.9.12",
+    "aws4fetch": "1.0.20",
+    "durable-git": "0.0.8",
+    "openpgp": "6.3.2",
+    "pako": "2.2.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.164.0"
+  }
+}

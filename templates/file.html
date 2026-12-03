@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+{% let repo_nav_branch = branch_url %}
+{% include "repo_header.html" %}
+<div class="page">
+  <div class="page-head">
+    <h1 class="page-title">{% if let Some(file) = crumbs.last() %}{{ file.name }}{% else %}{{ chrome.locale.t(crate::i18n::RepoText::File) }}{% endif %}</h1>
+  </div>
+  <div class="breadcrumb breadcrumb--path mono">
+    <a href="/{{ repo.owner_name }}/{{ repo.name }}/src?branch={{ branch_url }}">{{ repo.name }}</a>
+    {% for crumb in crumbs %}
+      <span class="sep" aria-hidden="true">/</span>
+      {% if loop.last %}
+        <span aria-current="page">{{ crumb.name }}</span>
+      {% else %}
+        <a href="/{{ repo.owner_name }}/{{ repo.name }}/src/{{ crumb.url_path }}?branch={{ branch_url }}">{{ crumb.name }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="code-panel">
+    <div class="code-panel__bar">
+      <span>{{ size }}</span>
+      <a class="btn btn--ghost btn--sm" href="/{{ repo.owner_name }}/{{ repo.name }}/raw/{{ path_url }}?branch={{ branch_url }}">{{ chrome.locale.t(crate::i18n::RepoText::RawFile) }}</a>
+    </div>
+    {% if let Some(image) = image_url %}
+      <img class="repo-image" src="{{ image }}" alt="{% if let Some(file) = crumbs.last() %}{{ file.name }}{% else %}{{ chrome.locale.t(crate::i18n::RepoText::File) }}{% endif %}" decoding="async">
+    {% else if is_binary %}
+      <div class="empty">
+        <p class="empty__title">{{ chrome.locale.t(crate::i18n::RepoText::BinaryFile) }}</p>
+        <p>{{ chrome.locale.t(crate::i18n::RepoText::NoPreview) }}</p>
+        <a class="btn btn--primary" href="/{{ repo.owner_name }}/{{ repo.name }}/raw/{{ path_url }}?branch={{ branch_url }}">{{ chrome.locale.t(crate::i18n::RepoText::DownloadRaw) }}</a>
+      </div>
+    {% else %}
+      {% if truncated %}<div class="alert alert--warn alert--flush">{{ chrome.locale.t(crate::i18n::RepoText::TruncatedPreview) }}</div>{% endif %}
+      {% if let Some(markdown) = markdown_html %}
+        <div class="markup">{{ markdown|safe }}</div>
+      {% else %}
+        <div class="code-scroll" tabindex="0">
+          <table class="code-table" dir="ltr">
+            <tbody>
+            {% for line in code_lines %}
+              <tr id="L{{ loop.index }}">
+                <td class="code-table__number"><a href="#L{{ loop.index }}" aria-label="{{ chrome.locale.t(crate::i18n::RepoText::LineNumber) }} {{ loop.index }}">{{ loop.index }}</a></td>
+                <td class="code-table__code"><code{% if is_highlighted %} class="code--highlight"{% endif %}>{{ line|safe }}</code></td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

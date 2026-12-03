@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ chrome.locale.t(crate::i18n::CommonText::AccountSettings) }}</h1>
+      <p class="page-sub">{{ chrome.locale.t(crate::i18n::AccountText::AccountIntro) }}</p>
+    </div>
+  </div>
+  <div class="settings-layout">
+    {% let settings_section = "account" %}
+    {% include "account_nav.html" %}
+    <div class="settings-main">
+      {% if let Some(message) = success %}<div class="alert alert--success" role="status">{{ message }}</div>{% endif %}
+      {% if let Some(message) = error %}<div class="alert alert--error" role="alert">{{ message }}</div>{% endif %}
+      <section class="card" aria-labelledby="avatar-title">
+        <h2 id="avatar-title" class="card__title">{{ chrome.locale.t(crate::i18n::AccountText::Avatar) }}</h2>
+        <p id="avatar-help" class="card__sub">{{ chrome.locale.t(crate::i18n::AccountText::AvatarHelp) }}</p>
+        <div class="avatar-settings">
+          {% let avatar = chrome.avatar %}
+          {% let avatar_class = "avatar--lg" %}
+          {% include "avatar.html" %}
+          <div class="avatar-settings__forms">
+            <form class="form" method="post" action="/user/settings/avatar" enctype="multipart/form-data">
+              {% include "csrf.html" %}
+              <div class="field">
+                <label for="avatar-file">{{ chrome.locale.t(crate::i18n::AccountText::AvatarFile) }}</label>
+                <input class="input" id="avatar-file" type="file" name="avatar" accept="image/png,image/jpeg,image/webp" aria-describedby="avatar-help" required>
+              </div>
+              <button class="btn btn--primary" type="submit">{% if avatar.id.is_some() %}{{ chrome.locale.t(crate::i18n::AccountText::AvatarReplace) }}{% else %}{{ chrome.locale.t(crate::i18n::AccountText::AvatarUpload) }}{% endif %}</button>
+            </form>
+            {% if avatar.id.is_some() %}
+            <form method="post" action="/user/settings/avatar/remove">
+              {% include "csrf.html" %}
+              <button class="btn btn--quiet" type="submit">{{ chrome.locale.t(crate::i18n::AccountText::AvatarRemove) }}</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+      <div class="form card">
+        <p class="card__sub">
+          {% if email_verified %}{{ chrome.locale.t(crate::i18n::AccountText::EmailVerified) }}{% else %}{{ chrome.locale.t(crate::i18n::AccountText::EmailUnverified) }}{% endif %}
+        </p>
+        {% if !email_verified %}
+          {% if mail_configured %}
+            <form method="post" action="/user/settings/email/verify">
+              {% include "csrf.html" %}
+              <button class="btn btn--ghost" type="submit">{{ chrome.locale.t(crate::i18n::AccountText::SendVerification) }}</button>
+            </form>
+          {% else %}
+            <p class="card__sub">{{ chrome.locale.t(crate::i18n::AccountText::MailUnavailable) }}</p>
+          {% endif %}
+        {% endif %}
+      </div>
+      <form class="form card" method="post" action="/user/settings/email">
+        {% include "csrf.html" %}
+        <h2 class="card__title">{{ chrome.locale.t(crate::i18n::AccountText::EmailAddress) }}</h2>
+        <div class="field">
+          <label for="email">{{ chrome.locale.t(crate::i18n::AccountText::Email) }}</label>
+          <input class="input" id="email" type="email" name="email" value="{{ email }}" maxlength="254" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="email-password">{{ chrome.locale.t(crate::i18n::AccountText::CurrentPassword) }}</label>
+          <input class="input" id="email-password" type="password" name="current_password" maxlength="1024" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn--primary" type="submit">{{ chrome.locale.t(crate::i18n::AccountText::UpdateEmail) }}</button>
+      </form>
+      <form class="form card" method="post" action="/user/settings/password">
+        {% include "csrf.html" %}
+        <h2 class="card__title">{{ chrome.locale.t(crate::i18n::AccountText::ChangePassword) }}</h2>
+        <p class="card__sub">{{ chrome.locale.t(crate::i18n::AccountText::PasswordHelp) }}</p>
+        <div class="field">
+          <label for="current-password">{{ chrome.locale.t(crate::i18n::AccountText::CurrentPassword) }}</label>
+          <input class="input" id="current-password" type="password" name="current_password" maxlength="1024" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="password">{{ chrome.locale.t(crate::i18n::AccountText::NewPassword) }}</label>
+          <input class="input" id="password" type="password" name="password" minlength="8" maxlength="1024" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="password-confirm">{{ chrome.locale.t(crate::i18n::AccountText::ConfirmPassword) }}</label>
+          <input class="input" id="password-confirm" type="password" name="password_confirm" minlength="8" maxlength="1024" autocomplete="new-password" required>
+        </div>
+        <button class="btn btn--primary" type="submit">{{ chrome.locale.t(crate::i18n::AccountText::UpdatePassword) }}</button>
+      </form>
+      <form class="form card card--danger" method="post" action="/user/settings/delete">
+        {% include "csrf.html" %}
+        <h2 class="card__title">{{ chrome.locale.t(crate::i18n::AccountText::DeleteAccount) }}</h2>
+        <p class="card__sub">{{ chrome.locale.t(crate::i18n::AccountText::DeleteAccountHelp) }}</p>
+        <div class="field">
+          <label for="delete-username">{{ chrome.locale.t(crate::i18n::AccountText::ConfirmAccountDeletion) }}</label>
+          <input class="input" id="delete-username" name="confirm" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="delete-password">{{ chrome.locale.t(crate::i18n::AccountText::CurrentPassword) }}</label>
+          <input class="input" id="delete-password" name="current_password" type="password" maxlength="1024" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn--danger" type="submit">{{ chrome.locale.t(crate::i18n::AccountText::DeleteAccount) }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

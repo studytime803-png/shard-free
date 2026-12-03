@@ -1,0 +1,3 @@
+{% if let Some(pull) = pull %}
+  <input type="hidden" name="comparison_version" value="{{ pull.snapshot.comparison_version }}">
+{% endif %}

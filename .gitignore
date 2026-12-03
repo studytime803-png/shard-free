@@ -1,0 +1,11 @@
+target/
+build/
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+.wrangler.deploy-*.json
+.wrangler.admin-*.json
+*.log

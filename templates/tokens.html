@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ chrome.locale.t(crate::i18n::CommonText::AccessTokens) }}</h1>
+      <p class="page-sub">{{ chrome.locale.t(crate::i18n::AccountText::TokensIntro) }}</p>
+    </div>
+  </div>
+  <div class="settings-layout">
+    {% let settings_section = "tokens" %}
+    {% include "account_nav.html" %}
+    <div class="settings-main">
+
+  {% if let Some(token) = new_token %}
+    <div class="alert alert--success" role="status">
+      <strong>{{ chrome.locale.t(crate::i18n::AccountText::TokenCreated) }}</strong> {{ chrome.locale.t(crate::i18n::AccountText::TokenCopyNow) }}
+      <div class="token-value"><code>{{ token }}</code></div>
+    </div>
+  {% endif %}
+  {% if let Some(message) = error %}
+    <div class="alert alert--error" role="alert">{{ message }}</div>
+  {% endif %}
+
+  <div class="grid grid--two">
+    <form class="form card" method="post" action="/user/settings/tokens">
+      {% include "csrf.html" %}
+      <div>
+        <h2 class="card__title">{{ chrome.locale.t(crate::i18n::AccountText::GenerateAToken) }}</h2>
+        <p class="card__sub">{{ chrome.locale.t(crate::i18n::AccountText::TokenScopeHelp) }}</p>
+      </div>
+      <div class="field">
+        <label for="name">{{ chrome.locale.t(crate::i18n::AccountText::TokenName) }}</label>
+        <input class="input" id="name" name="name" placeholder="{{ chrome.locale.t(crate::i18n::AccountText::TokenNameExample) }}" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label for="scope">{{ chrome.locale.t(crate::i18n::AccountText::TokenScope) }}</label>
+        <select class="select" id="scope" name="scope">
+          <option value="write" selected>{{ chrome.locale.t(crate::i18n::AccountText::TokenWriteOption) }}</option>
+          <option value="read">{{ chrome.locale.t(crate::i18n::AccountText::TokenReadOption) }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="expires-in">{{ chrome.locale.t(crate::i18n::AccountText::ExpiresAfter) }}</label>
+        <select class="select" id="expires-in" name="expires_in">
+          <option value="7">{{ chrome.locale.token_days(7) }}</option>
+          <option value="30" selected>{{ chrome.locale.token_days(30) }}</option>
+          <option value="90">{{ chrome.locale.token_days(90) }}</option>
+          <option value="365">{{ chrome.locale.token_days(365) }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="token-password">{{ chrome.locale.t(crate::i18n::AccountText::CurrentPassword) }}</label>
+        <input class="input" id="token-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+      </div>
+      <button class="btn btn--primary" type="submit">{{ chrome.locale.t(crate::i18n::AccountText::GenerateToken) }}</button>
+    </form>
+
+    <div class="card">
+      <h2 class="card__title">{{ chrome.locale.t(crate::i18n::AccountText::GitQuickstart) }}</h2>
+      <p class="card__sub">{{ chrome.locale.t(crate::i18n::AccountText::GitCredentials) }}</p>
+      <div class="token-value"><code>git clone https://&lt;host&gt;/&lt;owner&gt;/&lt;repo&gt;.git</code></div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="section__head">
+      <h2 class="section__title">{{ chrome.locale.t(crate::i18n::AccountText::YourTokens) }}</h2>
+    </div>
+    {% if tokens.is_empty() %}
+      <div class="card empty">
+        {% if pagination.page == 1 %}
+          <p class="empty__title">{{ chrome.locale.t(crate::i18n::AccountText::NoTokens) }}</p>
+          <p>{{ chrome.locale.t(crate::i18n::AccountText::GenerateFirstToken) }}</p>
+        {% else %}
+          <p class="empty__title">{{ chrome.locale.t(crate::i18n::AccountText::NoTokensOnPage) }}</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="list">
+        {% for token in tokens %}
+          <div class="list__row">
+            <span class="list__icon" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg?v={{ crate::templates::ICONS_SVG_V }}#key"></use></svg></span>
+            <div class="list__main">
+              <div class="list__title">{{ token.name }}</div>
+              <div class="list__meta">
+                {% if token.scope == "write" %}{{ chrome.locale.t(crate::i18n::AccountText::WriteScope) }}{% else %}{{ chrome.locale.t(crate::i18n::AccountText::ReadScope) }}{% endif %}
+                · {{ chrome.locale.token_created(token.created) }}
+                · {% if let Some(last) = token.last_used %}{{ chrome.locale.token_last_used(last) }}{% else %}{{ chrome.locale.t(crate::i18n::AccountText::NeverUsed) }}{% endif %}
+                · {% if let Some(expiry) = token.expires %}{{ chrome.locale.token_expiry(expiry, token.expired) }}{% else %}{{ chrome.locale.t(crate::i18n::AccountText::NoExpiry) }}{% endif %}
+              </div>
+            </div>
+            <form method="post" action="/user/settings/tokens/{{ token.id }}/delete{% if pagination.page > 1 %}?page={{ pagination.page }}{% endif %}">
+              {% include "csrf.html" %}
+              <button class="btn btn--danger btn--sm" type="submit">{{ chrome.locale.t(crate::i18n::AccountText::Revoke) }}</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% include "pagination.html" %}
+  </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

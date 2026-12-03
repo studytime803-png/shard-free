@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ heading }}</h1>
+      <p class="page-sub">{{ chrome.locale.t(crate::i18n::WebText::GlobalDiscussionsIntro) }}</p>
+    </div>
+  </div>
+  <div class="list-toolbar">
+    <nav class="tabs" aria-label="{{ chrome.locale.t(crate::i18n::CommonText::State) }}">
+      <a class="tab" {% if state == "open" %}aria-current="page"{% endif %} href="{{ open_url }}">{{ chrome.locale.t(crate::i18n::CommonText::Open) }}</a>
+      <a class="tab" {% if state == "closed" %}aria-current="page"{% endif %} href="{{ closed_url }}">{{ chrome.locale.t(crate::i18n::CommonText::Closed) }}</a>
+      <a class="tab" {% if state == "all" %}aria-current="page"{% endif %} href="{{ all_url }}">{{ chrome.locale.t(crate::i18n::CommonText::All) }}</a>
+    </nav>
+  </div>
+  {% include "discussion_search.html" %}
+  {% if issues.is_empty() %}
+    <div class="card empty">
+      <p class="empty__title">{{ chrome.locale.t(crate::i18n::WebText::NoMatchingDiscussions) }}</p>
+      <p>{{ chrome.locale.t(crate::i18n::WebText::TryAnotherFilter) }}</p>
+    </div>
+  {% else %}
+    <div class="list">
+      {% for issue in issues %}
+        <a class="list__row" href="/{{ issue.owner }}/{{ issue.repo }}/{% if issue.is_pull %}pulls{% else %}issues{% endif %}/{{ issue.number }}">
+          <span class="list__icon" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg?v={{ crate::templates::ICONS_SVG_V }}#{% if issue.is_pull %}pull{% else %}issue{% endif %}"></use></svg></span>
+          <div class="list__main">
+            <div class="list__title">{{ issue.title }}</div>
+            <div class="list__meta">{{ issue.repo_full }} #{{ issue.number }} · {{ chrome.locale.opened_by(issue.date, issue.author.as_deref().unwrap_or(chrome.locale.t(crate::i18n::CommonText::Ghost))) }}</div>
+          </div>
+          {% if issue.state == "closed" %}<span class="badge badge--closed">{{ chrome.locale.t(crate::i18n::CommonText::Closed) }}</span>{% else %}<span class="badge badge--open">{{ chrome.locale.t(crate::i18n::CommonText::Open) }}</span>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% include "pagination.html" %}
+</div>
+{% endblock %}

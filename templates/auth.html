@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page auth-simple">
+  <div class="auth-simple__brand">
+    {% include "brand_mark.html" %}
+    <span>shard</span>
+  </div>
+  <div class="card">
+    <h1 class="page-title">
+      {% if mode == "login" %}{{ chrome.locale.t(crate::i18n::CommonText::SignIn) }}{% else %}{{ chrome.locale.t(crate::i18n::AccountText::CreateYourAccount) }}{% endif %}
+    </h1>
+    <p class="page-sub mb-lg">
+      {% if mode == "login" %}{{ chrome.locale.t(crate::i18n::AccountText::SignInIntro) }}{% else %}{{ chrome.locale.t(crate::i18n::AccountText::SignupIntro) }}{% endif %}
+    </p>
+    {% if let Some(message) = error %}
+      <div class="alert alert--error" role="alert">{{ message }}</div>
+    {% endif %}
+    {% if mode == "signup" && !chrome.registration_open %}
+      <div class="alert alert--error" role="alert">{{ chrome.locale.t(crate::i18n::AccountText::RegistrationClosed) }}</div>
+      <a class="btn btn--primary btn--block" href="/user/login">{{ chrome.locale.t(crate::i18n::CommonText::SignIn) }}</a>
+    {% else %}
+    <form class="form" method="post" action="{% if mode == "login" %}/user/login{% else %}/user/sign_up{% endif %}">
+      {% include "csrf.html" %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="login">{% if mode == "login" %}{{ chrome.locale.t(crate::i18n::AccountText::UsernameOrEmail) }}{% else %}{{ chrome.locale.t(crate::i18n::AccountText::Username) }}{% endif %}</label>
+        <input class="input" id="login" name="{% if mode == "login" %}login{% else %}username{% endif %}" value="{{ username_value }}" autocomplete="username" required>
+      </div>
+      {% if mode == "signup" %}
+      <div class="field">
+        <label for="email">{{ chrome.locale.t(crate::i18n::AccountText::Email) }}</label>
+        <input class="input" id="email" name="email" type="email" value="{{ email_value }}" autocomplete="email" required>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="password">{{ chrome.locale.t(crate::i18n::AccountText::Password) }}</label>
+        <input class="input" id="password" name="password" type="password" autocomplete="{% if mode == "login" %}current-password{% else %}new-password{% endif %}" required>
+        {% if mode == "signup" %}<span class="help">{{ chrome.locale.t(crate::i18n::AccountText::PasswordMinimum) }}</span>{% endif %}
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">
+        {% if mode == "login" %}{{ chrome.locale.t(crate::i18n::CommonText::SignIn) }}{% else %}{{ chrome.locale.t(crate::i18n::CommonText::CreateAccount) }}{% endif %}
+      </button>
+    </form>
+    {% endif %}
+  </div>
+  <p class="auth-simple__switch">
+    {% if mode == "login" %}
+      <a href="/user/forgot_password">{{ chrome.locale.t(crate::i18n::AccountText::ForgotPassword) }}</a>
+      {% if chrome.registration_open %}
+        {{ chrome.locale.t(crate::i18n::AccountText::NewHere) }} <a href="/user/sign_up">{{ chrome.locale.t(crate::i18n::CommonText::CreateAccount) }}</a>
+      {% endif %}
+    {% else %}
+      {{ chrome.locale.t(crate::i18n::AccountText::AlreadyRegistered) }} <a href="/user/login">{{ chrome.locale.t(crate::i18n::CommonText::SignIn) }}</a>
+    {% endif %}
+  </p>
+</div>
+{% endblock %}

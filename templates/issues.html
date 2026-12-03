@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "repo_header.html" %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{% if is_pull %}{{ chrome.locale.t(crate::i18n::CommonText::PullRequests) }}{% else %}{{ chrome.locale.t(crate::i18n::CommonText::Issues) }}{% endif %}</h1>
+      <p class="page-sub">
+        {% if is_pull %}{{ chrome.locale.t(crate::i18n::DiscussionText::PullListIntro) }}{% else %}{{ chrome.locale.t(crate::i18n::DiscussionText::IssueListIntro) }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="list-toolbar">
+    <nav class="tabs" aria-label="{{ chrome.locale.t(crate::i18n::CommonText::State) }}">
+      <a class="tab" {% if state == "open" %}aria-current="page"{% endif %} href="{{ open_url }}">
+        {{ chrome.locale.t(crate::i18n::CommonText::Open) }} <span class="badge badge--count">{{ open_count }}</span>
+      </a>
+      <a class="tab" {% if state == "closed" %}aria-current="page"{% endif %} href="{{ closed_url }}">
+        {{ chrome.locale.t(crate::i18n::CommonText::Closed) }} <span class="badge badge--count">{{ closed_count }}</span>
+      </a>
+      <a class="tab" {% if state == "all" %}aria-current="page"{% endif %} href="{{ all_url }}">{{ chrome.locale.t(crate::i18n::CommonText::All) }}</a>
+    </nav>
+
+    {% if chrome.signed_in %}
+      <a class="btn btn--primary" href="/{{ repo.owner_name }}/{{ repo.name }}/{% if is_pull %}pulls{% else %}issues{% endif %}/new">
+        {% if is_pull %}{{ chrome.locale.t(crate::i18n::DiscussionText::NewPullRequest) }}{% else %}{{ chrome.locale.t(crate::i18n::DiscussionText::NewIssue) }}{% endif %}
+      </a>
+    {% endif %}
+  </div>
+  {% include "discussion_search.html" %}
+
+  {% if issues.is_empty() %}
+    <div class="card empty">
+      <p class="empty__title">{{ chrome.locale.t(crate::i18n::DiscussionText::NothingHere) }}</p>
+      <p>
+        {% if pagination.page != 1 %}
+          {{ chrome.locale.t(crate::i18n::DiscussionText::NoMatchesOnPage) }}
+        {% else if filters.active() || !query.trim().is_empty() %}
+          {{ chrome.locale.t(crate::i18n::DiscussionText::NoMatches) }}
+        {% else if state == "open" %}
+          {% if is_pull %}{{ chrome.locale.t(crate::i18n::DiscussionText::NoOpenPullRequests) }}{% else %}{{ chrome.locale.t(crate::i18n::DiscussionText::NoOpenIssues) }}{% endif %}
+        {% else %}
+          {{ chrome.locale.t(crate::i18n::DiscussionText::NoMatches) }}
+        {% endif %}
+      </p>
+    </div>
+  {% else %}
+    <div class="list">
+      {% for issue in issues %}
+        <a class="list__row" href="/{{ repo.owner_name }}/{{ repo.name }}/{% if issue.is_pull %}pulls{% else %}issues{% endif %}/{{ issue.number }}">
+          <span class="list__icon" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg?v={{ crate::templates::ICONS_SVG_V }}#{% if issue.is_pull %}pull{% else %}issue{% endif %}"></use></svg></span>
+          <div class="list__main">
+            <div class="list__title">{{ issue.title }}</div>
+            {% if !issue.labels.is_empty() %}
+              <div class="list__labels">
+                {% for label in issue.labels %}<span class="badge badge--label" dir="auto">{{ label }}</span>{% endfor %}
+              </div>
+            {% endif %}
+            <div class="list__meta">
+              #{{ issue.number }} {{ chrome.locale.opened_by(issue.date, issue.author.as_deref().unwrap_or(chrome.locale.t(crate::i18n::CommonText::Ghost))) }} · {{ chrome.locale.comment_count(issue.comments) }}
+            </div>
+          </div>
+          {% if issue.state == "closed" %}
+            <span class="badge badge--closed">{{ chrome.locale.t(crate::i18n::CommonText::Closed) }}</span>
+          {% else %}
+            <span class="badge badge--open">{{ chrome.locale.t(crate::i18n::CommonText::Open) }}</span>
+          {% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% include "pagination.html" %}
+</div>
+{% endblock %}

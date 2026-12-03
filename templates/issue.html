@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "repo_header.html" %}
+{% let author = issue.author_name.as_deref().unwrap_or(chrome.locale.t(crate::i18n::CommonText::Ghost)) %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ issue.title }} <span class="num">#{{ issue.number }}</span></h1>
+      <p class="page-sub">
+        {{ chrome.locale.opened_discussion(issue.is_pull(), issue.created_at, author) }} · {{ chrome.locale.comment_count(issue.comment_count) }}
+      </p>
+    </div>
+    <div class="page-head__actions">
+      {% if issue.state == "open" %}
+        <span class="badge badge--open">{{ chrome.locale.t(crate::i18n::CommonText::Open) }}</span>
+      {% else %}
+        <span class="badge badge--closed">{{ chrome.locale.t(crate::i18n::CommonText::Closed) }}</span>
+      {% endif %}
+      {% if let Some(pull) = pull %}
+        {% if pull.merged %}<span class="badge badge--merged">{{ chrome.locale.t(crate::i18n::DiscussionText::Merged) }}</span>{% endif %}
+      {% endif %}
+      {% if can_edit %}
+        <form method="post" action="/{{ repo.owner_name }}/{{ repo.name }}/{% if issue.is_pull() %}pulls{% else %}issues{% endif %}/{{ issue.number }}/state">
+          {% include "csrf.html" %}
+          <input type="hidden" name="state" value="{% if issue.state == "open" %}closed{% else %}open{% endif %}">
+          <button class="btn btn--ghost btn--sm" type="submit">
+            {% if issue.state == "open" %}
+              {% if issue.is_pull() %}{{ chrome.locale.t(crate::i18n::DiscussionText::ClosePullRequest) }}{% else %}{{ chrome.locale.t(crate::i18n::DiscussionText::CloseIssue) }}{% endif %}
+            {% else %}
+              {{ chrome.locale.t(crate::i18n::DiscussionText::Reopen) }}
+            {% endif %}
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if let Some(pull) = pull %}
+    {% if comparison_available %}
+    <div class="pull-banner pull-banner--comparison" id="pull-comparison">
+      <div class="pull-banner__flow">
+        <span class="badge badge--count">{{ chrome.locale.comparison_version(pull.snapshot.comparison_version) }}</span>
+        {% if viewed_review.is_some() %}
+          <span>{{ chrome.locale.t(crate::i18n::DiscussionText::HistoricalComparison) }}</span>
+          <a href="/{{ repo.owner_name }}/{{ repo.name }}/pulls/{{ issue.number }}#pull-comparison">{{ chrome.locale.t(crate::i18n::DiscussionText::CurrentComparison) }}</a>
+        {% endif %}
+        <span>{{ chrome.locale.t(crate::i18n::DiscussionText::MergeFrom) }}</span>
+        <code dir="ltr">{% if let Some(name) = pull.source_name %}{{ name }}:{% endif %}{{ pull.head_branch }}</code>
+        <span class="muted">{{ chrome.locale.t(crate::i18n::DiscussionText::MergeInto) }}</span>
+        <code dir="ltr">{{ pull.base_branch }}</code>
+        {% if let Some(merged) = pull.merged_at.as_ref() %}<span class="badge badge--merged">{{ chrome.locale.merged_when(merged) }}</span>{% endif %}
+      </div>
+      {% if pull.snapshot.head_commit.is_some() || pull.snapshot.base_commit.is_some() || pull.snapshot.merge_base.is_some() || pull.merge_commit.is_some() %}
+        <div class="pull-banner__refs">
+          {% if let Some(head) = pull.snapshot.head_commit %}
+            <div class="pull-banner__ref"><span>{{ chrome.locale.t(crate::i18n::DiscussionText::HeadCommit) }}</span><code dir="ltr">{{ head }}</code></div>
+          {% endif %}
+          {% if let Some(base) = pull.snapshot.base_commit %}
+            <div class="pull-banner__ref"><span>{{ chrome.locale.t(crate::i18n::DiscussionText::BaseCommit) }}</span><code dir="ltr">{{ base }}</code></div>
+          {% endif %}
+          {% if let Some(base) = pull.snapshot.merge_base %}
+            <div class="pull-banner__ref"><span>{{ chrome.locale.t(crate::i18n::DiscussionText::MergeBase) }}</span><code dir="ltr">{{ base }}</code></div>
+          {% endif %}
+          {% if let Some(tip) = pull.merge_commit %}
+            <div class="pull-banner__ref"><span>{{ chrome.locale.t(crate::i18n::DiscussionText::VerifiedTip) }}</span><code dir="ltr">{{ tip }}</code></div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% endif %}
+  {% if let Some(message) = comparison_notice %}
+    <div class="pull-banner">
+      <p role="status">{{ message }}</p>
+      {% if can_refresh_comparison %}
+        <form method="post" action="/{{ repo.owner_name }}/{{ repo.name }}/pulls/{{ issue.number }}/comparison">
+          {% include "csrf.html" %}
+          {% include "pull_snapshot_fields.html" %}
+          <button class="btn btn--ghost btn--sm" type="submit">{{ chrome.locale.t(crate::i18n::DiscussionText::RefreshComparison) }}</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <div class="issue-grid">
+    <div class="issue-main">
+      <article class="comment">
+        <div class="comment__head">
+          {% let avatar = author_avatar %}
+          {% let avatar_class = "" %}
+          {% include "avatar.html" %}
+          <div class="comment__who">
+            <strong>{{ author }}</strong>
+            <div class="comment__time">{{ chrome.locale.opened_when(issue.created_at) }}</div>
+          </div>
+        </div>
+        <div class="markup">{{ body_html|safe }}</div>
+        {% if !issue.is_pull() %}{% include "issue_reactions.html" %}{% endif %}
+      </article>
+
+      {% include "pull_diff.html" %}
+
+      <h2 class="side-card__title" id="discussion">{{ chrome.locale.t(crate::i18n::DiscussionText::Discussion) }}</h2>
+      {% for entry in discussion %}
+        {% if entry.is_comment %}
+          <article class="comment" id="comment-{{ entry.id }}">
+            <div class="comment__head">
+              {% let avatar = entry.avatar %}
+              {% let avatar_class = "" %}
+              {% include "avatar.html" %}
+              <div class="comment__who">
+                <strong>{{ entry.author.as_deref().unwrap_or(chrome.locale.t(crate::i18n::CommonText::Ghost)) }}</strong>
+                <div class="comment__time" title="{{ entry.date }}">{{ entry.date.relative(chrome.locale) }}</div>
+              </div>
+            </div>
+            <div class="markup">{{ entry.html|safe }}</div>
+          </article>
+        {% else if let Some(review) = entry.review %}
+          {% include "pull_review_event.html" %}
+        {% else %}
+          <div class="timeline-event" id="event-{{ entry.id }}">
+            <span>{{ chrome.locale.discussion_event(issue.is_pull(), entry.action.as_str(), entry.author.as_deref()) }}</span>
+            <span title="{{ entry.date }}">{{ entry.date.relative(chrome.locale) }}</span>
+          </div>
+        {% endif %}
+      {% endfor %}
+      {% include "pagination.html" %}
+      {% include "pull_review_form.html" %}
+
+      {% if viewed_review.is_none() && chrome.signed_in %}
+        <form class="form card" method="post"
+              action="/{{ repo.owner_name }}/{{ repo.name }}/{% if issue.is_pull() %}pulls{% else %}issues{% endif %}/{{ issue.number }}/comments?comments_page={{ pagination.page }}">
+          {% include "csrf.html" %}
+          <div class="field">
+            <label for="body">{{ chrome.locale.t(crate::i18n::DiscussionText::LeaveComment) }}</label>
+            <textarea class="textarea" id="body" name="body" placeholder="{{ chrome.locale.t(crate::i18n::CommonText::MarkdownSupported) }}" required></textarea>
+          </div>
+          <button class="btn btn--primary" type="submit">{{ chrome.locale.t(crate::i18n::DiscussionText::Comment) }}</button>
+        </form>
+      {% else if viewed_review.is_none() %}
+        <div class="card card--warm empty">
+          <p class="empty__title">{{ chrome.locale.t(crate::i18n::DiscussionText::JoinDiscussion) }}</p>
+          <p class="mb-md">{% if issue.is_pull() %}{{ chrome.locale.t(crate::i18n::DiscussionText::SignInToCommentOnPull) }}{% else %}{{ chrome.locale.t(crate::i18n::DiscussionText::SignInToCommentOnIssue) }}{% endif %}</p>
+          <a class="btn btn--primary" href="/user/login?next=/{{ repo.owner_name }}/{{ repo.name }}/{% if issue.is_pull() %}pulls{% else %}issues{% endif %}/{{ issue.number }}">{{ chrome.locale.t(crate::i18n::CommonText::SignIn) }}</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="issue-side">
+      <div class="side-card">
+        <h2 class="side-card__title">{{ chrome.locale.t(crate::i18n::DiscussionText::Details) }}</h2>
+        <div class="side-list">
+          <div class="side-row"><span class="muted">{{ chrome.locale.t(crate::i18n::DiscussionText::Author) }}</span><span>{{ author }}</span></div>
+          <div class="side-row"><span class="muted">{{ chrome.locale.t(crate::i18n::DiscussionText::Opened) }}</span><span>{{ issue.created_at }}</span></div>
+          <div class="side-row"><span class="muted">{{ chrome.locale.t(crate::i18n::DiscussionText::Comments) }}</span><span>{{ issue.comment_count }}</span></div>
+          <div class="side-row"><span class="muted">{{ chrome.locale.t(crate::i18n::CommonText::State) }}</span><span>{{ chrome.locale.discussion_state(issue.state.as_str()) }}</span></div>
+        </div>
+      </div>
+
+      {% if let Some(details) = metadata %}
+        {% include "issue_metadata.html" %}
+      {% endif %}
+
+      {% if issue.is_pull() %}
+        <div class="side-card">
+          <h2 class="side-card__title">{{ chrome.locale.t(crate::i18n::DiscussionText::FilesChanged) }}</h2>
+          {% if let Some(note) = diff_error %}
+            <p>{{ note }}</p>
+          {% else if changed.is_empty() %}
+            <p>{{ chrome.locale.t(crate::i18n::DiscussionText::NoFileChanges) }}</p>
+          {% else %}
+            <div class="side-list">
+              {% for file in changed %}
+                <a class="side-row side-row--file" href="?{% if let Some(id) = viewed_review %}review={{ id }}&amp;{% endif %}file={{ file.url_path }}#file-diff"{% if let Some(selected) = preview %}{% if selected.path == file.path %} aria-current="true"{% endif %}{% endif %}>
+                  <code>{{ file.path }}</code>
+                  <span class="badge badge--{{ file.status() }}">{{ chrome.locale.diff_status(file.status()) }}</span>
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+        <div class="side-card" id="merge">
+          <h2 class="side-card__title">{{ chrome.locale.t(crate::i18n::DiscussionText::Merging) }}</h2>
+          {% if let Some(workflow) = merge_workflow %}
+            {% if let Some(status) = workflow.status %}<p role="status">{{ status }}</p>{% endif %}
+            {% if workflow.can_queue || workflow.can_cancel %}
+              <form class="form" method="post" action="/{{ repo.owner_name }}/{{ repo.name }}/pulls/{{ issue.number }}/merge">
+                {% include "csrf.html" %}
+                {% include "pull_snapshot_fields.html" %}
+                {% if workflow.can_queue %}
+                  <button class="btn btn--primary btn--sm" name="action" value="queue" type="submit">{{ chrome.locale.t(crate::i18n::BranchText::QueueMerge) }}</button>
+                {% else %}
+                  <button class="btn btn--ghost btn--sm" name="action" value="cancel" type="submit">{{ chrome.locale.t(crate::i18n::BranchText::CancelMerge) }}</button>
+                {% endif %}
+              </form>
+            {% endif %}
+          {% endif %}
+          {% if can_verify_merge %}
+            <details>
+              <summary>{{ chrome.locale.t(crate::i18n::DiscussionText::VerifyMerge) }}</summary>
+              <p class="help">{{ chrome.locale.t(crate::i18n::DiscussionText::MergingHelp) }}</p>
+              <form class="form" method="post" action="/{{ repo.owner_name }}/{{ repo.name }}/pulls/{{ issue.number }}/reviews">
+                {% include "csrf.html" %}
+                {% include "pull_snapshot_fields.html" %}
+                <button class="btn btn--ghost btn--sm" type="submit" name="decision" value="merge_verified">{{ chrome.locale.t(crate::i18n::DiscussionText::VerifyMerge) }}</button>
+              </form>
+            </details>
+          {% endif %}
+        </div>
+        {% if let Some(workflow) = merge_workflow %}
+          {% let checks = workflow.checks %}
+          {% let checks_heading = chrome.locale.t(crate::i18n::BranchText::Checks) %}
+          {% include "commit_checks.html" %}
+        {% endif %}
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "repo_header.html" %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ chrome.locale.t(crate::i18n::CommonText::Settings) }}</h1>
+      <p class="page-sub">{{ chrome.locale.repository_settings_intro(repo.full_name().as_str()) }}</p>
+    </div>
+  </div>
+
+  {% if let Some(message) = message %}
+    <div class="alert alert--success" role="status">{{ chrome.locale.t(crate::i18n::RepoText::SettingsSaved) }}</div>
+  {% endif %}
+  {% if let Some(message) = error %}
+    <div class="alert alert--error" role="alert">{{ message }}</div>
+  {% endif %}
+
+  <div class="settings-layout">
+    <nav class="settings-nav" aria-label="{{ chrome.locale.t(crate::i18n::RepoText::RepositorySettings) }}">
+      <a href="#general">{{ chrome.locale.t(crate::i18n::RepoText::General) }}</a>
+      <a href="#storage">{{ chrome.locale.t(crate::i18n::RepoText::GitStorage) }}</a>
+      <a href="#danger">{{ chrome.locale.t(crate::i18n::RepoText::DangerZone) }}</a>
+      <a href="/{{ repo.owner_name }}/{{ repo.name }}/settings/collaborators">{{ chrome.locale.t(crate::i18n::CollaboratorText::Collaborators) }}</a>
+      <a href="/{{ repo.owner_name }}/{{ repo.name }}/settings/lifecycle">{{ chrome.locale.t(crate::i18n::LifecycleText::RepositoryLifecycle) }}</a>
+      <a href="/{{ repo.owner_name }}/{{ repo.name }}/settings/issues">{{ chrome.locale.t(crate::i18n::IssueMetadataText::Catalog) }}</a>
+      <a href="/{{ repo.owner_name }}/{{ repo.name }}/settings/issue-templates">{{ chrome.locale.t(crate::i18n::RepoFeatureText::IssueTemplates) }}</a>
+      <a href="/{{ repo.owner_name }}/{{ repo.name }}/settings/organization">{{ chrome.locale.t(crate::i18n::OrganizationText::Organizations) }}</a>
+      <a href="/{{ repo.owner_name }}/{{ repo.name }}/settings/webhooks">{{ chrome.locale.t(crate::i18n::WebhookText::Webhooks) }}</a>
+      <a href="/{{ repo.owner_name }}/{{ repo.name }}/settings/metadata-import">{{ chrome.locale.t(crate::i18n::LifecycleText::MetadataImport) }}</a>
+      <a href="/{{ repo.owner_name }}/{{ repo.name }}/settings/branches">{{ chrome.locale.t(crate::i18n::BranchText::Protection) }}</a>
+    </nav>
+
+    <div class="settings-main">
+      <section id="general">
+        <form class="form card" method="post" action="/{{ repo.owner_name }}/{{ repo.name }}/settings">
+          {% include "csrf.html" %}
+          <div>
+            <h2 class="card__title">{{ chrome.locale.t(crate::i18n::RepoText::General) }}</h2>
+            <p class="card__sub">{{ chrome.locale.t(crate::i18n::RepoText::GeneralHelp) }}</p>
+          </div>
+          <div class="field">
+            <label for="description">{{ chrome.locale.t(crate::i18n::RepoText::Description) }}</label>
+            <input class="input" id="description" name="description" value="{{ description_value }}" placeholder="{{ chrome.locale.t(crate::i18n::RepoText::DescriptionPlaceholder) }}" maxlength="350">
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="default_branch">{{ chrome.locale.t(crate::i18n::RepoText::DefaultBranch) }}</label>
+              <input class="input mono" id="default_branch" name="default_branch" value="{{ repo.default_branch }}" aria-describedby="default-branch-help">
+              <span class="help" id="default-branch-help">{{ chrome.locale.t(crate::i18n::RepoText::DefaultBranchHelp) }}</span>
+            </div>
+            <div class="field">
+              <label for="visibility">{{ chrome.locale.t(crate::i18n::RepoText::Visibility) }}</label>
+              <select class="select" id="visibility" name="visibility">
+                <option value="public" {% if visibility_value == "public" %}selected{% endif %}>{{ chrome.locale.t(crate::i18n::CommonText::Public) }}</option>
+                <option value="private" {% if visibility_value == "private" %}selected{% endif %}>{{ chrome.locale.t(crate::i18n::CommonText::Private) }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form__actions">
+            <button class="btn btn--primary" type="submit">{{ chrome.locale.t(crate::i18n::RepoText::SaveSettings) }}</button>
+            <button class="btn btn--ghost" type="submit" name="sync_git_head" value="1">{{ chrome.locale.t(crate::i18n::RepoText::SyncGitHead) }}</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="storage">
+        <div class="card card--warm">
+          <h2 class="card__title">{{ chrome.locale.t(crate::i18n::RepoText::GitStorage) }}</h2>
+          <p class="card__sub">{{ chrome.locale.t(crate::i18n::RepoText::StorageHelp) }}</p>
+          <div class="token-value">{{ chrome.locale.t(repo.git_backend.label()) }} · <code>{{ repo.storage_id }}</code></div>
+        </div>
+      </section>
+
+      <section id="danger">
+        <div class="card card--danger">
+          <h2 class="card__title">{{ chrome.locale.t(crate::i18n::RepoText::DeleteThisRepository) }}</h2>
+          <p class="card__sub mb-md">{{ chrome.locale.t(crate::i18n::RepoText::DeleteHelp) }}</p>
+          <form class="form" method="post" action="/{{ repo.owner_name }}/{{ repo.name }}/settings/delete">
+            {% include "csrf.html" %}
+            <div class="field">
+              <label for="confirm">{{ chrome.locale.confirm_repository_name(repo.name.as_str()) }}</label>
+              <input class="input" id="confirm" name="confirm" required>
+            </div>
+            <button class="btn btn--danger" type="submit">{{ chrome.locale.t(crate::i18n::RepoText::DeleteRepository) }}</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block content %}
+{% let repo_nav_branch = branch_url %}
+{% let repo_name_is_heading = crumbs.is_empty() %}
+{% include "repo_header.html" %}
+<div class="page">
+  {% if let Some(directory) = crumbs.last() %}
+    <div class="page-head">
+      <h1 class="page-title">{{ directory.name }}</h1>
+    </div>
+  {% endif %}
+  <div class="repo-body">
+    <div class="repo-main">
+      <div class="repo-toolbar">
+        <form method="get" action="/{{ repo.owner_name }}/{{ repo.name }}{% if let Some(directory) = crumbs.last() %}/src/{{ directory.url_path }}{% endif %}">
+          <label class="sr-only" for="branch">{{ chrome.locale.t(crate::i18n::RepoText::Branch) }}</label>
+          <select class="select mono" id="branch" name="branch">
+            {% for name in branches %}
+              <option value="{{ name }}" {% if name.as_str() == branch.as_str() %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn--ghost btn--sm" type="submit">{{ chrome.locale.t(crate::i18n::RepoText::BrowseBranch) }}</button>
+        </form>
+        <div class="repo-toolbar__right">
+          <a class="btn btn--ghost btn--sm" href="/{{ repo.owner_name }}/{{ repo.name }}/search?branch={{ branch_url }}">{{ chrome.locale.t(crate::i18n::SearchText::RepositorySearch) }}</a>
+          <a class="btn btn--ghost btn--sm" href="/{{ repo.owner_name }}/{{ repo.name }}/commits?branch={{ branch_url }}">{{ chrome.locale.t(crate::i18n::CommonText::Commits) }}</a>
+          {% if let Some(commit) = last_commit %}
+            <a class="btn btn--ghost btn--sm" href="/{{ repo.owner_name }}/{{ repo.name }}/archive/{{ commit.hash }}">{{ chrome.locale.t(crate::i18n::RepoObjectText::DownloadSource) }}</a>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if let Some(note) = storage_notice %}
+        <div class="alert alert--warn" role="alert">
+          {{ note }}
+        </div>
+      {% endif %}
+
+      {% if !crumbs.is_empty() %}
+        <div class="breadcrumb breadcrumb--path mono">
+          <a href="/{{ repo.owner_name }}/{{ repo.name }}/src?branch={{ branch_url }}">{{ repo.name }}</a>
+          {% for crumb in crumbs %}
+            <span class="sep" aria-hidden="true">/</span>
+            {% if loop.last %}
+              <span aria-current="page">{{ crumb.name }}</span>
+            {% else %}
+              <a href="/{{ repo.owner_name }}/{{ repo.name }}/src/{{ crumb.url_path }}?branch={{ branch_url }}">{{ crumb.name }}</a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if files.is_empty() && storage_notice.is_none() && !crumbs.is_empty() %}
+        <div class="card empty">
+          <h2 class="empty__title">{{ chrome.locale.t(crate::i18n::RepoText::EmptyDirectory) }}</h2>
+        </div>
+      {% else if files.is_empty() && storage_notice.is_none() && branch.as_str() != repo.default_branch.as_str() %}
+        <div class="card empty">
+          <h2 class="empty__title">{{ chrome.locale.t(crate::i18n::RepoText::EmptyBranch) }}</h2>
+        </div>
+      {% else if files.is_empty() && storage_notice.is_none() %}
+        <div class="card card--warm empty repo-instructions">
+          <h2 class="empty__title">{{ chrome.locale.t(crate::i18n::RepoText::EmptyRepository) }}</h2>
+          <p class="muted">{{ chrome.locale.t(crate::i18n::RepoText::PushBranch) }}</p>
+          <pre tabindex="0"><code>git clone {{ clone_url }}
+cd {{ repo.name }}
+echo "# {{ repo.name }}" &gt; README.md
+git add README.md &amp;&amp; git commit -m "Initial commit"
+git branch -M {{ repo.default_branch }}
+git push -u origin {{ repo.default_branch }}</code></pre>
+        </div>
+      {% else if !files.is_empty() %}
+        <div class="file-list{% if !show_sizes %} file-list--no-size{% endif %}">
+          <div class="file-row file-row--head" aria-hidden="true">
+            <span></span>
+            <span>{{ chrome.locale.t(crate::i18n::RepoText::Name) }}</span>
+            {% if show_sizes %}<span class="file-row__size">{{ chrome.locale.t(crate::i18n::RepoText::Size) }}</span>{% endif %}
+          </div>
+          {% for file in files %}
+            <a class="file-row" href="/{{ repo.owner_name }}/{{ repo.name }}/{% if file.is_dir %}src{% else %}blob{% endif %}/{{ file.url_path }}?branch={{ branch_url }}">
+              <svg class="icon file-row__icon{% if file.is_dir %} file-row__icon--dir{% endif %}" aria-hidden="true">
+                <use href="/img/icons.svg?v={{ crate::templates::ICONS_SVG_V }}#{% if file.is_dir %}folder{% else %}file{% endif %}"></use>
+              </svg>
+              <span class="file-row__name mono">{{ file.name }}{% if file.is_dir %}/{% endif %}</span>
+              {% if show_sizes %}<span class="file-row__size">{{ file.size }}</span>{% endif %}
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if let Some(commit) = last_commit %}
+        <div class="commit-strip">
+          {% let avatar = commit.avatar %}
+          {% let avatar_class = "avatar--sm" %}
+          {% include "avatar.html" %}
+          <span><strong><a href="/{{ repo.owner_name }}/{{ repo.name }}/commit/{{ commit.hash }}?branch={{ branch_url }}">{{ commit.message }}</a></strong></span>
+          <span class="muted">{{ commit.author }}{% if let Some(date) = commit.date %} · {{ date.relative(chrome.locale) }}{% endif %}</span>
+          <code title="{{ commit.hash }}">{{ commit.short }}</code>
+        </div>
+      {% endif %}
+
+      {% if let Some(readme_html) = readme %}
+        <article class="card readme">
+          <div class="readme-card__head">
+            <span class="badge">README</span>
+            <span class="meta">{{ chrome.locale.readme_from_branch(branch.as_str()) }}</span>
+          </div>
+          <div class="markup">{{ readme_html|safe }}</div>
+        </article>
+      {% endif %}
+    </div>
+
+    <aside class="repo-side">
+      <div class="side-card">
+        <h2 class="side-card__title">{{ chrome.locale.t(crate::i18n::RepoText::About) }}</h2>
+        <p>{% if repo.description.is_empty() %}{{ chrome.locale.t(crate::i18n::CommonText::NoDescription) }}{% else %}{{ repo.description }}{% endif %}</p>
+        <div class="side-list stack-sm">
+          <div class="side-row"><span class="muted">{{ chrome.locale.t(crate::i18n::RepoText::DefaultBranch) }}</span><code>{{ repo.default_branch }}</code></div>
+          <div class="side-row"><span class="muted">{{ chrome.locale.t(crate::i18n::RepoText::Visibility) }}</span><span>{% if repo.is_private() %}{{ chrome.locale.t(crate::i18n::CommonText::Private) }}{% else %}{{ chrome.locale.t(crate::i18n::CommonText::Public) }}{% endif %}</span></div>
+          <div class="side-row"><span class="muted">{{ chrome.locale.t(crate::i18n::CommonText::Issues) }}</span><span>{{ chrome.locale.open_count(repo.open_issues) }}</span></div>
+          <div class="side-row"><span class="muted">{{ chrome.locale.t(crate::i18n::CommonText::PullRequests) }}</span><span>{{ chrome.locale.open_count(repo.open_pulls) }}</span></div>
+          <div class="side-row"><span class="muted">{{ chrome.locale.t(crate::i18n::RepoText::Updated) }}</span><span>{{ repo.updated_at.relative(chrome.locale) }}</span></div>
+        </div>
+      </div>
+      <div class="side-card">
+        <h2 class="side-card__title">{{ chrome.locale.t(crate::i18n::RepoText::Clone) }}</h2>
+        <code class="clone-url">{{ clone_url }}</code>
+        <p class="stack-sm">{{ chrome.locale.t(crate::i18n::RepoText::CloneHelp) }}</p>
+        <p><a href="/user/settings/tokens">{{ chrome.locale.t(crate::i18n::RepoText::ManageTokens) }}</a></p>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

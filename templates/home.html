@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+{% if is_explore %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ chrome.locale.t(crate::i18n::WebText::ExploreRepositories) }}</h1>
+      <p class="page-sub">{{ chrome.locale.t(crate::i18n::WebText::ExploreIntro) }}</p>
+    </div>
+  </div>
+  {% include "repo_search.html" %}
+  <section class="section">
+    <div class="section__head">
+      <h2 class="section__title">{{ chrome.locale.t(crate::i18n::WebText::PublicRepositories) }}</h2>
+      {% if chrome.signed_in %}<a class="btn btn--primary" href="/new">{{ chrome.locale.t(crate::i18n::CommonText::NewRepository) }}</a>{% endif %}
+    </div>
+    {% if repos.is_empty() %}
+      <div class="card empty">
+        <p class="empty__title">{{ chrome.locale.t(crate::i18n::WebText::NoMatchingRepositories) }}</p>
+        <p>{{ chrome.locale.t(crate::i18n::WebText::TryAnotherSearch) }}</p>
+      </div>
+    {% else %}
+      {% let show_counts = true %}
+      {% let show_updated = false %}
+      {% include "repo_cards.html" %}
+    {% endif %}
+    {% include "pagination.html" %}
+  </section>
+</div>
+{% else %}
+<section class="hero{% if chrome.signed_in %} hero--workspace{% endif %}">
+  <div class="page hero__grid">
+    <div class="hero__content">
+      <div>
+        {% if chrome.signed_in %}
+          <h1 class="hero__title">{{ chrome.locale.t(crate::i18n::WebText::WorkHeadline) }}</h1>
+          <p class="hero__sub">{{ chrome.locale.t(crate::i18n::WebText::WorkIntro) }}</p>
+        {% else %}
+          <p class="eyebrow">{{ chrome.locale.t(crate::i18n::WebText::GuestEyebrow) }}</p>
+          <h1 class="hero__title">{{ chrome.locale.t(crate::i18n::WebText::GuestHeadline) }}</h1>
+          <p class="hero__sub">{{ chrome.locale.t(crate::i18n::WebText::GuestIntro) }}</p>
+        {% endif %}
+      </div>
+      <div class="hero__tools">
+        {% include "repo_search.html" %}
+        <div class="hero__actions">
+          {% if chrome.signed_in %}
+            <a class="btn btn--primary" href="/new">{{ chrome.locale.t(crate::i18n::CommonText::NewRepository) }}</a>
+            <a class="btn btn--ghost" href="/user/settings/tokens">{{ chrome.locale.t(crate::i18n::CommonText::AccessTokens) }}</a>
+          {% else %}
+            {% if chrome.registration_open %}
+              <a class="btn btn--primary" href="/user/sign_up">{{ chrome.locale.t(crate::i18n::CommonText::CreateAccount) }}</a>
+            {% else %}
+              <a class="btn btn--primary" href="/user/login">{{ chrome.locale.t(crate::i18n::CommonText::SignIn) }}</a>
+            {% endif %}
+            <a class="btn btn--ghost" href="/explore/repos">{{ chrome.locale.t(crate::i18n::WebText::ExploreRepositories) }}</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% if !chrome.signed_in %}
+      {% include "review_preview.html" %}
+    {% endif %}
+  </div>
+</section>
+<section class="page section">
+  <div class="section__head">
+    <div>
+      <h2 class="section__title">{{ chrome.locale.t(crate::i18n::WebText::RecentProjects) }}</h2>
+      <p class="section__intro">{% if chrome.signed_in %}{{ chrome.locale.t(crate::i18n::WebText::RecentRepositoriesIntro) }}{% else %}{{ chrome.locale.t(crate::i18n::WebText::PublicProjectsIntro) }}{% endif %}</p>
+    </div>
+  </div>
+  {% if repos.is_empty() %}
+    <div class="card empty">
+      <p class="empty__title">{% if pagination.page != 1 %}{{ chrome.locale.t(crate::i18n::WebText::EmptyRepositoryPage) }}{% else %}{{ chrome.locale.t(crate::i18n::WebText::NothingHere) }}{% endif %}</p>
+      <p>{% if pagination.page != 1 %}{{ chrome.locale.t(crate::i18n::WebText::PreviousRepositoryPage) }}{% else if chrome.signed_in %}{{ chrome.locale.t(crate::i18n::WebText::CreateFirstRepository) }}{% else %}{{ chrome.locale.t(crate::i18n::WebText::SignInToCreateRepository) }}{% endif %}</p>
+    </div>
+  {% else %}
+    {% let show_counts = true %}
+    {% let show_updated = true %}
+    {% include "repo_cards.html" %}
+  {% endif %}
+  {% include "pagination.html" %}
+</section>
+{% endif %}
+{% endblock %}
